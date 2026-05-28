@@ -1,0 +1,993 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestión de Equipos Biomédicos · HHHA</title>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#111c34; --panel2:#152244; --line:#243558;
+    --text:#e6edf7; --muted:#90a0c2; --accent:#3b82f6; --accent2:#60a5fa;
+    --ok:#10b981; --warn:#f59e0b; --bad:#ef4444; --st:#8b5cf6; --baja:#64748b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  header{padding:14px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;background:linear-gradient(180deg,#0b1428,#0f172a)}
+  header h1{font-size:16px;margin:0;font-weight:600}
+  header .sub{color:var(--muted);font-size:12px}
+  nav{display:flex;gap:4px;flex-wrap:wrap;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+  nav button{background:transparent;color:var(--text);border:1px solid transparent;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:13px}
+  nav button:hover{background:var(--panel2)}
+  nav button.active{background:var(--accent);border-color:var(--accent)}
+  main{padding:18px 20px;max-width:1400px;margin:0 auto}
+  section{display:none}
+  section.active{display:block}
+  h2{font-size:18px;margin:0 0 14px}
+  h3{font-size:14px;margin:14px 0 8px;color:var(--accent2)}
+  .grid{display:grid;gap:14px}
+  .cards{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .card .k{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+  .card .v{font-size:24px;font-weight:600;margin-top:4px}
+  table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);font-size:13px;vertical-align:top}
+  th{background:var(--panel2);color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px;position:sticky;top:0}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:#152244aa}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .row.between{justify-content:space-between}
+  input,select,textarea{background:#0b1428;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font:inherit}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+  button.primary{background:var(--accent);border:1px solid var(--accent);color:#fff;padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:500}
+  button.primary:hover{background:var(--accent2);border-color:var(--accent2)}
+  button.ghost{background:transparent;color:var(--text);border:1px solid var(--line);padding:7px 12px;border-radius:6px;cursor:pointer}
+  button.ghost:hover{background:var(--panel2)}
+  button.danger{background:var(--bad);border:1px solid var(--bad);color:#fff;padding:6px 10px;border-radius:6px;cursor:pointer}
+  .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;letter-spacing:.3px}
+  .b-ok{background:#10b98122;color:var(--ok);border:1px solid #10b98155}
+  .b-warn{background:#f59e0b22;color:var(--warn);border:1px solid #f59e0b55}
+  .b-bad{background:#ef444422;color:var(--bad);border:1px solid #ef444455}
+  .b-st{background:#8b5cf622;color:var(--st);border:1px solid #8b5cf655}
+  .b-baja{background:#64748b22;color:var(--baja);border:1px solid #64748b55}
+  .b-info{background:#3b82f622;color:var(--accent2);border:1px solid #3b82f655}
+  .modal-bg{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+  .modal-bg.show{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;max-width:700px;width:100%;max-height:90vh;overflow:auto}
+  .modal h3{margin-top:0}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .form-grid label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+  .form-grid.full label{grid-column:span 2}
+  .alert{background:#f59e0b15;border:1px solid #f59e0b55;color:#fde9c2;padding:10px 12px;border-radius:8px;margin:8px 0}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .filter{flex:1;min-width:200px}
+  .mp-cell{padding:4px 6px;text-align:center;font-size:11px;font-weight:600;border-radius:4px;min-width:40px;display:inline-block}
+  .mp-X{background:#3b82f633;color:var(--accent2)}
+  .mp-R{background:#f59e0b33;color:var(--warn)}
+  .mp-RA{background:#8b5cf633;color:var(--st)}
+  .mp-PM{background:#10b98133;color:var(--ok)}
+  .mp-Si{background:#10b98155;color:#fff}
+  .mp-No{background:#ef444455;color:#fff}
+  .mp-FS{background:#64748b55;color:#fff}
+  .timeline{border-left:2px solid var(--line);padding-left:14px;margin-left:6px}
+  .timeline .ev{margin-bottom:10px;position:relative}
+  .timeline .ev::before{content:"";position:absolute;left:-21px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+  .timeline .ev .d{font-size:11px;color:var(--muted)}
+  .pill{display:inline-block;padding:1px 7px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;font-size:11px;color:var(--muted);margin-right:4px}
+  .scroll{overflow:auto;max-height:70vh}
+  .legend{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-size:12px;color:var(--muted)}
+  .empty{color:var(--muted);text-align:center;padding:30px;font-style:italic}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Gestión de Equipos Biomédicos · HHHA</h1>
+    <div class="sub">Hospital Hernán Henríquez Aravena · Responsable: Cristian</div>
+  </div>
+  <div style="margin-left:auto" class="row">
+    <button class="ghost" id="btn-export">Exportar JSON</button>
+    <button class="ghost" id="btn-import">Importar JSON</button>
+    <input type="file" id="file-import" accept="application/json" style="display:none">
+    <button class="ghost" id="btn-seed">Cargar demo</button>
+    <button class="ghost" id="btn-reset" title="Borra todos los datos">Reset</button>
+  </div>
+</header>
+
+<nav id="nav">
+  <button data-tab="dashboard" class="active">Dashboard</button>
+  <button data-tab="inventario">Inventario</button>
+  <button data-tab="correctivos">Correctivos</button>
+  <button data-tab="preventivos">Preventivos</button>
+  <button data-tab="alertas">Alertas</button>
+  <button data-tab="catalogos">Catálogos</button>
+</nav>
+
+<main>
+
+  <!-- ====== DASHBOARD ====== -->
+  <section id="dashboard" class="active">
+    <h2>Resumen</h2>
+    <div class="grid cards" id="dash-cards"></div>
+
+    <h3>Alertas activas (30+ días sin actualización)</h3>
+    <div id="dash-alerts"></div>
+
+    <h3>Correctivos abiertos</h3>
+    <div id="dash-correctivos"></div>
+  </section>
+
+  <!-- ====== INVENTARIO ====== -->
+  <section id="inventario">
+    <h2>Inventario de Equipos</h2>
+    <div class="toolbar">
+      <input class="filter" id="inv-filter" placeholder="Buscar por inventario, serie, equipo, servicio...">
+      <select id="inv-estado">
+        <option value="">Todos los estados</option>
+        <option value="OPERATIVO">Operativo</option>
+        <option value="NO_OPERATIVO">No operativo</option>
+        <option value="SERVICIO_TECNICO">Servicio técnico</option>
+        <option value="BAJA">Baja</option>
+      </select>
+      <button class="primary" id="btn-add-equipo">+ Equipo nuevo (PM)</button>
+    </div>
+    <div class="scroll">
+      <table id="tbl-inventario">
+        <thead><tr>
+          <th>ID</th><th>N° Inv.</th><th>N° Serie</th><th>Equipo</th>
+          <th>Servicio</th><th>Marca / Modelo</th><th>Estado</th><th>Sub-estado</th>
+          <th>Últ. actualización</th><th></th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ====== CORRECTIVOS ====== -->
+  <section id="correctivos">
+    <h2>Mantenimiento Correctivo</h2>
+    <div class="toolbar">
+      <select id="cor-filter-estado">
+        <option value="">Todos</option>
+        <option value="ABIERTA">Abiertas</option>
+        <option value="CERRADA">Cerradas</option>
+      </select>
+      <button class="primary" id="btn-add-correctivo">+ Nueva solicitud SIGEN</button>
+    </div>
+    <div class="scroll">
+      <table id="tbl-correctivos">
+        <thead><tr>
+          <th>Folio</th><th>Equipo</th><th>Ruta</th><th>Sub-estado</th>
+          <th>Ingeniero</th><th>Inicio</th><th>Cierre</th><th>Estado</th><th></th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ====== PREVENTIVOS ====== -->
+  <section id="preventivos">
+    <h2>Mantenimiento Preventivo · 2026</h2>
+    <div class="toolbar">
+      <select id="mp-mes">
+        <option value="0">Enero</option><option value="1">Febrero</option>
+        <option value="2">Marzo</option><option value="3">Abril</option>
+        <option value="4">Mayo</option><option value="5">Junio</option>
+        <option value="6">Julio</option><option value="7">Agosto</option>
+        <option value="8">Septiembre</option><option value="9">Octubre</option>
+        <option value="10">Noviembre</option><option value="11">Diciembre</option>
+      </select>
+      <input class="filter" id="mp-filter" placeholder="Filtrar equipo / servicio...">
+      <button class="ghost" id="btn-gen-plantilla">Generar Plantilla_Asignacion</button>
+      <button class="ghost" id="btn-cierre-mes">Consolidar cierre de mes</button>
+    </div>
+
+    <div class="legend">
+      <span><span class="mp-cell mp-X">X</span> programada</span>
+      <span><span class="mp-cell mp-R">R</span> reprogramada</span>
+      <span><span class="mp-cell mp-RA">RA</span> año anterior</span>
+      <span><span class="mp-cell mp-PM">PM</span> puesta en marcha</span>
+      <span><span class="mp-cell mp-Si">Si</span> ejecutada</span>
+      <span><span class="mp-cell mp-No">No</span> no ejecutada</span>
+      <span><span class="mp-cell mp-FS">FS / Baja / NU</span></span>
+    </div>
+
+    <div class="scroll">
+      <table id="tbl-preventivos">
+        <thead><tr>
+          <th>N° Inv.</th><th>Equipo</th><th>Servicio</th><th>Frec.</th>
+          <th>P</th><th>R</th><th>Responsable</th><th>Docs</th><th></th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ====== ALERTAS ====== -->
+  <section id="alertas">
+    <h2>Alertas — 30+ días sin actualización</h2>
+    <div id="alertas-list"></div>
+  </section>
+
+  <!-- ====== CATALOGOS ====== -->
+  <section id="catalogos">
+    <h2>Catálogos predefinidos</h2>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+      <div class="card">
+        <h3>Documentos — Correctivo</h3>
+        <ul id="cat-cor"></ul>
+      </div>
+      <div class="card">
+        <h3>Documentos — Preventivo</h3>
+        <ul id="cat-prev"></ul>
+      </div>
+      <div class="card">
+        <h3>Pendientes habituales</h3>
+        <ul id="cat-pend"></ul>
+      </div>
+      <div class="card">
+        <h3>Causales de reprogramación</h3>
+        <ul id="cat-causales"></ul>
+      </div>
+      <div class="card">
+        <h3>Responsables MP (11 oficiales)</h3>
+        <ul id="cat-resp"></ul>
+      </div>
+      <div class="card">
+        <h3>Sub-estados</h3>
+        <ul id="cat-sub"></ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ====== MODALS ====== -->
+<div class="modal-bg" id="modal-bg">
+  <div class="modal" id="modal"></div>
+</div>
+
+<script>
+/* =========================================================================
+   GESTIÓN DE EQUIPOS BIOMÉDICOS HHHA — App de una sola página
+   Persistencia: localStorage (clave: "hhha_state_v1")
+   ========================================================================= */
+
+const MESES = ["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
+
+const CATALOGOS = {
+  doc_correctivo: [
+    "Solicitud SIGEN (impresa con tarea cerrada)",
+    "Cotización",
+    "Informe técnico de trato directo (con correlativo)",
+    "Orden de compra",
+    "Guía de despacho de repuestos",
+    "Informe técnico de visita diagnóstica",
+    "Informe técnico de visita correctiva",
+    "Hoja de envío (con correlativo)",
+    "Informe técnico de reparación de servicio técnico externo",
+    "Guía de despacho de retorno"
+  ],
+  doc_preventivo: [
+    "Protocolo / hoja de mantenimiento preventivo",
+    "Pauta de monitoreo diario (DEA)",
+    "Firma del jefe de equipo médico",
+    "Informe técnico de empresa externa (cuando aplica)"
+  ],
+  pendientes: [
+    "Documento entregado sin firma",
+    "Pauta de monitoreo diario faltante",
+    "Informe técnico de empresa externa faltante",
+    "Observaciones sin transcribir",
+    "Recomendaciones pendientes de gestionar"
+  ],
+  causales: [
+    {c:"C1", t:"Paciente", reprog:"≤30 días"},
+    {c:"C2", t:"Servicio técnico", reprog:"Sin fecha (al reintegro)"},
+    {c:"C3", t:"Espera repuestos", reprog:"Sin fecha (al reintegro)"},
+    {c:"C4", t:"Préstamo", reprog:"Sin fecha (al reintegro)"},
+    {c:"C5", t:"Carga laboral SEC (interna)", reprog:"≤30 días"},
+    {c:"C6", t:"Carga servicio externo", reprog:"≤30 días"},
+    {c:"C7", t:"Ausencia funcionario > 15 días", reprog:"≤30 días"},
+    {c:"C8", t:"Contingencia hospitalaria", reprog:"≤30 días"}
+  ],
+  responsables: [
+    "Responsable 1","Responsable 2","Responsable 3","Responsable 4",
+    "Responsable 5","Responsable 6","Responsable 7","Responsable 8",
+    "Responsable 9","Responsable 10","Responsable 11"
+  ],
+  sub_estados: {
+    NO_OPERATIVO: ["esperando cotización","esperando OC","esperando repuestos","visita técnica agendada","otros"],
+    SERVICIO_TECNICO: ["enviado","cotización pendiente","OC emitida","en reparación","despachado de regreso"]
+  }
+};
+
+const STORE_KEY = "hhha_state_v1";
+
+/* ---------- Estado ---------- */
+let state = load() || {
+  equipos: [],   // {id, n_inv, n_serie, equipo, servicio, unidad, ubicacion, marca, modelo, año, frecuencia_mp, estado, sub_estado, ultima_actualizacion, hoja_de_vida:[], baja_motivo, baja_fecha}
+  correctivos:[], // {id, folio, equipo_id, ruta, sub_estado, ingeniero, fecha_inicio, fecha_cierre, descripcion, documentos:[]}
+  mp: {},        // mp[equipo_id][mes] = {p, r, responsable, docs:[], observaciones, recomendaciones, fecha_ejecucion}
+  year: 2026
+};
+
+function save(){ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+function load(){ try{ return JSON.parse(localStorage.getItem(STORE_KEY)); }catch(e){ return null; } }
+
+/* ---------- Utilidades ---------- */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const uid = () => Math.random().toString(36).slice(2,9);
+const today = () => new Date().toISOString().slice(0,10);
+const daysSince = d => Math.floor((Date.now() - new Date(d).getTime())/86400000);
+const fmtEstado = e => ({OPERATIVO:"Operativo",NO_OPERATIVO:"No operativo",SERVICIO_TECNICO:"Servicio técnico",BAJA:"Baja"})[e]||e;
+const badgeEstado = e => {
+  const m={OPERATIVO:"b-ok",NO_OPERATIVO:"b-bad",SERVICIO_TECNICO:"b-st",BAJA:"b-baja"};
+  return `<span class="badge ${m[e]||'b-info'}">${fmtEstado(e)}</span>`;
+};
+const eqById = id => state.equipos.find(e=>e.id===id);
+
+function registrarEvento(equipo, descripcion, estado_resultante, folio){
+  equipo.hoja_de_vida = equipo.hoja_de_vida || [];
+  equipo.hoja_de_vida.push({fecha:today(), descripcion, folio:folio||"", estado:estado_resultante});
+  equipo.estado = estado_resultante;
+  equipo.ultima_actualizacion = today();
+}
+
+/* ---------- Navegación ---------- */
+$$("#nav button").forEach(b => b.addEventListener("click", () => {
+  $$("#nav button").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active");
+  $$("main > section").forEach(s=>s.classList.remove("active"));
+  $("#"+b.dataset.tab).classList.add("active");
+  render();
+}));
+
+/* ---------- MODAL ---------- */
+function openModal(html){
+  $("#modal").innerHTML = html;
+  $("#modal-bg").classList.add("show");
+}
+function closeModal(){ $("#modal-bg").classList.remove("show"); }
+$("#modal-bg").addEventListener("click", e => { if(e.target.id==="modal-bg") closeModal(); });
+
+/* =========================================================================
+   DASHBOARD
+   ========================================================================= */
+function renderDashboard(){
+  const total = state.equipos.length;
+  const op = state.equipos.filter(e=>e.estado==="OPERATIVO").length;
+  const nop = state.equipos.filter(e=>e.estado==="NO_OPERATIVO").length;
+  const st = state.equipos.filter(e=>e.estado==="SERVICIO_TECNICO").length;
+  const baja = state.equipos.filter(e=>e.estado==="BAJA").length;
+  const corAbiertos = state.correctivos.filter(c=>!c.fecha_cierre).length;
+  const alertas = state.equipos.filter(esAlerta).length;
+
+  $("#dash-cards").innerHTML = `
+    <div class="card"><div class="k">Equipos totales</div><div class="v">${total}</div></div>
+    <div class="card"><div class="k">Operativos</div><div class="v" style="color:var(--ok)">${op}</div></div>
+    <div class="card"><div class="k">No operativos</div><div class="v" style="color:var(--bad)">${nop}</div></div>
+    <div class="card"><div class="k">Servicio técnico</div><div class="v" style="color:var(--st)">${st}</div></div>
+    <div class="card"><div class="k">Bajas</div><div class="v" style="color:var(--baja)">${baja}</div></div>
+    <div class="card"><div class="k">Correctivos abiertos</div><div class="v" style="color:var(--accent2)">${corAbiertos}</div></div>
+    <div class="card"><div class="k">Alertas activas</div><div class="v" style="color:var(--warn)">${alertas}</div></div>
+  `;
+
+  const alertasArr = state.equipos.filter(esAlerta);
+  $("#dash-alerts").innerHTML = alertasArr.length === 0
+    ? `<div class="empty">Sin alertas — todo dentro del rango de 30 días.</div>`
+    : `<table><thead><tr><th>N° Inv.</th><th>Equipo</th><th>Estado</th><th>Días sin actualización</th></tr></thead><tbody>${
+        alertasArr.map(e=>`<tr><td>${e.n_inv}</td><td>${e.equipo}</td><td>${badgeEstado(e.estado)}</td><td><span class="badge b-warn">${daysSince(e.ultima_actualizacion)} días</span></td></tr>`).join("")
+      }</tbody></table>`;
+
+  const corArr = state.correctivos.filter(c=>!c.fecha_cierre);
+  $("#dash-correctivos").innerHTML = corArr.length === 0
+    ? `<div class="empty">Sin correctivos abiertos.</div>`
+    : `<table><thead><tr><th>Folio</th><th>Equipo</th><th>Ruta</th><th>Sub-estado</th><th>Días abierto</th></tr></thead><tbody>${
+        corArr.map(c=>{
+          const eq = eqById(c.equipo_id);
+          return `<tr><td>${c.folio}</td><td>${eq? eq.n_inv+" · "+eq.equipo : "—"}</td><td>${c.ruta||"—"}</td><td>${c.sub_estado||"—"}</td><td>${daysSince(c.fecha_inicio)}</td></tr>`;
+        }).join("")
+      }</tbody></table>`;
+}
+
+function esAlerta(e){
+  if(e.estado!=="NO_OPERATIVO" && e.estado!=="SERVICIO_TECNICO") return false;
+  return daysSince(e.ultima_actualizacion) > 30;
+}
+
+/* =========================================================================
+   INVENTARIO
+   ========================================================================= */
+function renderInventario(){
+  const q = $("#inv-filter").value.toLowerCase();
+  const fEst = $("#inv-estado").value;
+  const rows = state.equipos.filter(e=>{
+    if(fEst && e.estado!==fEst) return false;
+    if(!q) return true;
+    return [e.n_inv,e.n_serie,e.equipo,e.servicio,e.marca,e.modelo].join(" ").toLowerCase().includes(q);
+  });
+  const tbody = $("#tbl-inventario tbody");
+  tbody.innerHTML = rows.length===0
+    ? `<tr><td colspan="10" class="empty">Sin equipos. Usa "Cargar demo" o "+ Equipo nuevo (PM)".</td></tr>`
+    : rows.map(e=>`<tr>
+        <td>${e.id_corr||"—"}</td>
+        <td><b>${e.n_inv}</b></td>
+        <td>${e.n_serie}</td>
+        <td>${e.equipo}</td>
+        <td>${e.servicio}</td>
+        <td>${e.marca} ${e.modelo}</td>
+        <td>${badgeEstado(e.estado)}</td>
+        <td><span class="pill">${e.sub_estado||"—"}</span></td>
+        <td>${e.ultima_actualizacion||"—"}${esAlerta(e)?` <span class="badge b-warn">${daysSince(e.ultima_actualizacion)}d</span>`:""}</td>
+        <td>
+          <button class="ghost" onclick="verEquipo('${e.id}')">Ver</button>
+          <button class="ghost" onclick="darDeBaja('${e.id}')">Baja</button>
+        </td>
+      </tr>`).join("");
+}
+
+window.verEquipo = function(id){
+  const e = eqById(id); if(!e) return;
+  const eventos = (e.hoja_de_vida||[]).slice().reverse();
+  openModal(`
+    <div class="row between"><h3>${e.equipo} — N° Inv. ${e.n_inv}</h3><button class="ghost" onclick="closeModal()">Cerrar</button></div>
+    <div class="row" style="margin-bottom:8px">
+      ${badgeEstado(e.estado)}
+      <span class="pill">${e.sub_estado||"—"}</span>
+      <span class="pill">Serie: ${e.n_serie}</span>
+      <span class="pill">${e.marca} ${e.modelo} (${e.año||"—"})</span>
+      <span class="pill">${e.servicio} / ${e.unidad||"—"}</span>
+      <span class="pill">Frec MP: ${e.frecuencia_mp||"—"}</span>
+    </div>
+    <h3>Hoja de vida</h3>
+    <div class="timeline">
+      ${eventos.length===0 ? '<div class="empty">Sin eventos.</div>' :
+        eventos.map(ev=>`<div class="ev">
+          <div class="d">${ev.fecha} · ${badgeEstado(ev.estado)}</div>
+          <div>${ev.descripcion} ${ev.folio?`<span class="pill">${ev.folio}</span>`:""}</div>
+        </div>`).join("")}
+    </div>
+    <h3>Acciones</h3>
+    <div class="row">
+      <button class="primary" onclick="nuevoCorrectivoPara('${e.id}')">+ Solicitud correctivo</button>
+      <button class="ghost" onclick="editarSubEstado('${e.id}')">Actualizar sub-estado</button>
+      <button class="ghost" onclick="marcarOperativo('${e.id}')">Marcar Operativo</button>
+    </div>
+  `);
+};
+
+window.marcarOperativo = function(id){
+  const e = eqById(id); if(!e) return;
+  registrarEvento(e, "Equipo marcado operativo (manual)", "OPERATIVO");
+  e.sub_estado = "";
+  save(); render(); verEquipo(id);
+};
+
+window.editarSubEstado = function(id){
+  const e = eqById(id); if(!e) return;
+  const opts = CATALOGOS.sub_estados[e.estado]||[];
+  const sel = prompt("Sub-estado:\n"+opts.map((o,i)=>`${i+1}. ${o}`).join("\n")+"\n(escribe texto libre si prefieres)");
+  if(sel==null) return;
+  const num = parseInt(sel,10);
+  e.sub_estado = (num>=1 && num<=opts.length) ? opts[num-1] : sel;
+  e.ultima_actualizacion = today();
+  save(); render(); verEquipo(id);
+};
+
+window.darDeBaja = function(id){
+  const e = eqById(id); if(!e) return;
+  const motivo = prompt("Motivo de la baja:");
+  if(!motivo) return;
+  e.baja_motivo = motivo; e.baja_fecha = today();
+  registrarEvento(e, `Baja: ${motivo}`, "BAJA");
+  // limpiar resto del año
+  if(state.mp[id]){
+    const mActual = new Date().getMonth();
+    for(let m=mActual; m<12; m++){
+      if(state.mp[id][m]){
+        state.mp[id][m].p = ""; state.mp[id][m].r = "Baja";
+      }
+    }
+  }
+  save(); render();
+};
+
+$("#inv-filter").addEventListener("input", renderInventario);
+$("#inv-estado").addEventListener("change", renderInventario);
+
+$("#btn-add-equipo").addEventListener("click", ()=>{
+  openModal(`
+    <h3>Nuevo equipo (Puesta en Marcha — PM)</h3>
+    <div class="form-grid">
+      <label>N° Inventario <input id="f-inv"></label>
+      <label>N° Serie <input id="f-serie"></label>
+      <label>Equipo <input id="f-equipo"></label>
+      <label>Servicio clínico <input id="f-serv"></label>
+      <label>Unidad <input id="f-unidad"></label>
+      <label>Ubicación <input id="f-ubic"></label>
+      <label>Marca <input id="f-marca"></label>
+      <label>Modelo <input id="f-modelo"></label>
+      <label>Año <input id="f-anio" type="number"></label>
+      <label>Frecuencia MP
+        <select id="f-frec">
+          <option>Anual</option><option>Semestral</option><option>Trimestral</option><option>Mensual</option>
+        </select>
+      </label>
+      <label>Mes PM (slot vacío)
+        <select id="f-mes-pm">${MESES.map((m,i)=>`<option value="${i}">${m}</option>`).join("")}</select>
+      </label>
+    </div>
+    <div class="row" style="margin-top:14px;justify-content:flex-end">
+      <button class="ghost" onclick="closeModal()">Cancelar</button>
+      <button class="primary" id="btn-save-eq">Crear equipo + marcar PM</button>
+    </div>
+  `);
+  $("#btn-save-eq").addEventListener("click", ()=>{
+    const id = uid();
+    const eq = {
+      id, id_corr: state.equipos.length+1,
+      n_inv: $("#f-inv").value, n_serie: $("#f-serie").value,
+      equipo: $("#f-equipo").value, servicio: $("#f-serv").value,
+      unidad: $("#f-unidad").value, ubicacion: $("#f-ubic").value,
+      marca: $("#f-marca").value, modelo: $("#f-modelo").value,
+      año: parseInt($("#f-anio").value)||"", frecuencia_mp: $("#f-frec").value,
+      estado:"OPERATIVO", sub_estado:"",
+      ultima_actualizacion: today(),
+      hoja_de_vida:[]
+    };
+    if(!eq.n_inv || !eq.equipo){ alert("N° Inventario y Equipo son obligatorios"); return; }
+    state.equipos.push(eq);
+    registrarEvento(eq, "Ingreso al inventario · Puesta en Marcha (PM)", "OPERATIVO");
+    const mes = parseInt($("#f-mes-pm").value);
+    state.mp[id] = state.mp[id] || {};
+    state.mp[id][mes] = {p:"PM", r:"", responsable:"", docs:[], observaciones:"", recomendaciones:"", fecha_ejecucion:""};
+    save(); closeModal(); render();
+  });
+});
+
+/* =========================================================================
+   CORRECTIVOS
+   ========================================================================= */
+function renderCorrectivos(){
+  const f = $("#cor-filter-estado").value;
+  let rows = state.correctivos.slice().reverse();
+  if(f==="ABIERTA") rows = rows.filter(c=>!c.fecha_cierre);
+  if(f==="CERRADA") rows = rows.filter(c=>c.fecha_cierre);
+  const tbody = $("#tbl-correctivos tbody");
+  tbody.innerHTML = rows.length===0
+    ? `<tr><td colspan="9" class="empty">Sin solicitudes.</td></tr>`
+    : rows.map(c=>{
+        const eq = eqById(c.equipo_id);
+        const cerrada = !!c.fecha_cierre;
+        return `<tr>
+          <td><b>${c.folio}</b></td>
+          <td>${eq? eq.n_inv+" · "+eq.equipo : "—"}</td>
+          <td>${c.ruta? "Ruta "+c.ruta : "—"}</td>
+          <td><span class="pill">${c.sub_estado||"—"}</span></td>
+          <td>${c.ingeniero||"—"}</td>
+          <td>${c.fecha_inicio}</td>
+          <td>${c.fecha_cierre||"—"}</td>
+          <td>${cerrada? `<span class="badge b-ok">Cerrada</span>`:`<span class="badge b-warn">Abierta</span>`}</td>
+          <td>
+            ${!cerrada? `<button class="ghost" onclick="gestionarCorrectivo('${c.id}')">Gestionar</button>`:""}
+            <button class="ghost" onclick="verCorrectivo('${c.id}')">Ver</button>
+          </td>
+        </tr>`;
+      }).join("");
+}
+$("#cor-filter-estado").addEventListener("change", renderCorrectivos);
+
+$("#btn-add-correctivo").addEventListener("click", ()=> nuevoCorrectivoPara(null));
+
+window.nuevoCorrectivoPara = function(equipo_id){
+  const equipos = state.equipos.filter(e=>e.estado!=="BAJA");
+  if(equipos.length===0){ alert("Crea un equipo primero."); return; }
+  openModal(`
+    <h3>Nueva solicitud SIGEN</h3>
+    <div class="form-grid full">
+      <label>Equipo
+        <select id="c-eq">${equipos.map(e=>`<option value="${e.id}" ${e.id===equipo_id?"selected":""}>${e.n_inv} · ${e.equipo} (${e.servicio})</option>`).join("")}</select>
+      </label>
+      <label>Folio SIGEN <input id="c-folio" placeholder="ej: 12345"></label>
+      <label>Ingeniero asignado <input id="c-ing"></label>
+      <label>Descripción de la falla <textarea id="c-desc" rows="3"></textarea></label>
+    </div>
+    <div class="row" style="margin-top:14px;justify-content:flex-end">
+      <button class="ghost" onclick="closeModal()">Cancelar</button>
+      <button class="primary" id="btn-save-cor">Crear · imprimir · archivar</button>
+    </div>
+  `);
+  $("#btn-save-cor").addEventListener("click", ()=>{
+    const eq = eqById($("#c-eq").value);
+    const folio = $("#c-folio").value.trim();
+    if(!folio){ alert("Folio obligatorio"); return; }
+    const c = {
+      id: uid(), folio, equipo_id: eq.id,
+      ruta:"", sub_estado:"esperando cotización",
+      ingeniero: $("#c-ing").value, fecha_inicio: today(),
+      fecha_cierre:"", descripcion: $("#c-desc").value, documentos:[]
+    };
+    state.correctivos.push(c);
+    registrarEvento(eq, `Solicitud de trabajo folio ${folio}`, "NO_OPERATIVO", folio);
+    eq.sub_estado = "esperando cotización";
+    save(); closeModal(); render();
+  });
+};
+
+window.gestionarCorrectivo = function(id){
+  const c = state.correctivos.find(x=>x.id===id); if(!c) return;
+  const eq = eqById(c.equipo_id);
+  const opts = CATALOGOS.sub_estados.NO_OPERATIVO.concat(CATALOGOS.sub_estados.SERVICIO_TECNICO);
+  openModal(`
+    <div class="row between"><h3>Gestionar correctivo · ${c.folio}</h3><button class="ghost" onclick="closeModal()">Cerrar</button></div>
+    <div class="row"><span class="pill">${eq.n_inv} · ${eq.equipo}</span>${badgeEstado(eq.estado)}<span class="pill">${eq.sub_estado||"—"}</span></div>
+    <h3>1) Seleccionar ruta de resolución</h3>
+    <div class="form-grid">
+      <label>Ruta
+        <select id="g-ruta">
+          <option value="">— sin definir —</option>
+          <option value="A" ${c.ruta==="A"?"selected":""}>A · Reparación interna sin repuestos</option>
+          <option value="B" ${c.ruta==="B"?"selected":""}>B · Reparación interna con repuestos</option>
+          <option value="C" ${c.ruta==="C"?"selected":""}>C · Visita técnica especializada</option>
+          <option value="D" ${c.ruta==="D"?"selected":""}>D · Envío a servicio técnico externo</option>
+        </select>
+      </label>
+      <label>Sub-estado
+        <select id="g-sub">${opts.map(o=>`<option ${c.sub_estado===o?"selected":""}>${o}</option>`).join("")}</select>
+      </label>
+    </div>
+    <h3>2) Documentos esperados</h3>
+    <div id="g-docs"></div>
+    <h3>3) Hitos rápidos</h3>
+    <div class="row">
+      <button class="ghost" onclick="hitoCorrectivo('${id}','envio')">Generar Hoja de Envío (Ruta D)</button>
+      <button class="ghost" onclick="hitoCorrectivo('${id}','equipo_reparado')">Marcar “Equipo reparado”</button>
+      <button class="ghost" onclick="hitoCorrectivo('${id}','update')">Guardar cambios</button>
+      <button class="primary" onclick="cerrarCorrectivo('${id}')">Cerrar solicitud (Operativo)</button>
+    </div>
+  `);
+  const docsHtml = CATALOGOS.doc_correctivo.map(d=>{
+    const checked = c.documentos.includes(d)?"checked":"";
+    return `<label style="display:block;margin:3px 0"><input type="checkbox" data-d="${d}" ${checked}> ${d}</label>`;
+  }).join("");
+  $("#g-docs").innerHTML = docsHtml;
+};
+
+window.hitoCorrectivo = function(id, hito){
+  const c = state.correctivos.find(x=>x.id===id); if(!c) return;
+  const eq = eqById(c.equipo_id);
+  c.ruta = $("#g-ruta").value;
+  c.sub_estado = $("#g-sub").value;
+  c.documentos = $$("#g-docs input:checked").map(x=>x.dataset.d);
+  eq.sub_estado = c.sub_estado;
+  if(hito==="envio"){
+    const nEnvio = "ENV-"+(state.correctivos.filter(x=>x.ruta==="D").length+1).toString().padStart(4,"0");
+    c.n_envio = nEnvio; c.ruta = "D";
+    registrarEvento(eq, `Hoja de envío N° ${nEnvio}`, "SERVICIO_TECNICO", nEnvio);
+    eq.sub_estado = "enviado";
+  } else if(hito==="equipo_reparado"){
+    const guia = prompt("N° de guía de despacho de retorno:")||"—";
+    registrarEvento(eq, `Equipo reparado · guía ${guia}`, "NO_OPERATIVO", guia);
+    eq.sub_estado = "despachado de regreso";
+  } else {
+    eq.ultima_actualizacion = today();
+  }
+  save(); render(); gestionarCorrectivo(id);
+};
+
+window.cerrarCorrectivo = function(id){
+  const c = state.correctivos.find(x=>x.id===id); if(!c) return;
+  const eq = eqById(c.equipo_id);
+  const desc = prompt("Descripción del cierre (tarea ejecutada):", "Se repara equipo");
+  if(desc==null) return;
+  c.fecha_cierre = today();
+  c.descripcion_cierre = desc;
+  c.documentos = $$("#g-docs input:checked").map(x=>x.dataset.d);
+  registrarEvento(eq, `Solicitud de trabajo cerrada · ${desc}`, "OPERATIVO", c.folio);
+  eq.sub_estado = "";
+  save(); closeModal(); render();
+};
+
+window.verCorrectivo = function(id){
+  const c = state.correctivos.find(x=>x.id===id); if(!c) return;
+  const eq = eqById(c.equipo_id);
+  openModal(`
+    <div class="row between"><h3>Solicitud ${c.folio}</h3><button class="ghost" onclick="closeModal()">Cerrar</button></div>
+    <div class="row">
+      <span class="pill">${eq?eq.n_inv+" · "+eq.equipo:""}</span>
+      <span class="pill">Ruta ${c.ruta||"—"}</span>
+      <span class="pill">Ingeniero: ${c.ingeniero||"—"}</span>
+      <span class="pill">Inicio: ${c.fecha_inicio}</span>
+      ${c.fecha_cierre?`<span class="badge b-ok">Cerrada ${c.fecha_cierre}</span>`:`<span class="badge b-warn">Abierta</span>`}
+    </div>
+    <h3>Descripción de la falla</h3>
+    <div>${c.descripcion||"—"}</div>
+    ${c.descripcion_cierre?`<h3>Cierre</h3><div>${c.descripcion_cierre}</div>`:""}
+    <h3>Documentos archivados</h3>
+    <ul>${(c.documentos||[]).map(d=>`<li>${d}</li>`).join("") || "<li>—</li>"}</ul>
+    ${c.n_envio?`<div class="pill">Hoja envío: ${c.n_envio}</div>`:""}
+  `);
+};
+
+/* =========================================================================
+   PREVENTIVOS
+   ========================================================================= */
+function renderPreventivos(){
+  const mes = parseInt($("#mp-mes").value);
+  const q = $("#mp-filter").value.toLowerCase();
+  const equipos = state.equipos.filter(e=>{
+    if(e.estado==="BAJA") return false;
+    const r = state.mp[e.id]?.[mes];
+    if(!r) return false;
+    const tieneCelda = r.p || r.r;
+    if(!tieneCelda) return false;
+    if(!q) return true;
+    return (e.n_inv+" "+e.equipo+" "+e.servicio).toLowerCase().includes(q);
+  });
+  const tbody = $("#tbl-preventivos tbody");
+  tbody.innerHTML = equipos.length===0
+    ? `<tr><td colspan="9" class="empty">No hay MP programadas para ${MESES[mes]}.</td></tr>`
+    : equipos.map(e=>{
+        const r = state.mp[e.id][mes];
+        const docsOk = (r.docs||[]).length;
+        const docsReq = CATALOGOS.doc_preventivo.length;
+        return `<tr>
+          <td><b>${e.n_inv}</b></td>
+          <td>${e.equipo}</td>
+          <td>${e.servicio}</td>
+          <td>${e.frecuencia_mp||"—"}</td>
+          <td>${r.p?`<span class="mp-cell mp-${r.p.replace(/\W/g,'')}">${r.p}</span>`:"—"}</td>
+          <td>${r.r?`<span class="mp-cell mp-${(r.r==='Si'?'Si':r.r==='No'?'No':r.r==='FS'||r.r==='Baja'||r.r==='NU'?'FS':'R')}">${r.r}</span>`:"—"}</td>
+          <td>${r.responsable||"—"}</td>
+          <td>${docsOk}/${docsReq}</td>
+          <td><button class="ghost" onclick="ejecutarMP('${e.id}',${mes})">Registrar</button></td>
+        </tr>`;
+      }).join("");
+}
+$("#mp-mes").addEventListener("change", renderPreventivos);
+$("#mp-filter").addEventListener("input", renderPreventivos);
+
+window.ejecutarMP = function(equipoId, mes){
+  const e = eqById(equipoId);
+  state.mp[equipoId] = state.mp[equipoId]||{};
+  state.mp[equipoId][mes] = state.mp[equipoId][mes]||{p:"X",r:"",responsable:"",docs:[],observaciones:"",recomendaciones:"",fecha_ejecucion:""};
+  const r = state.mp[equipoId][mes];
+  openModal(`
+    <div class="row between"><h3>MP ${MESES[mes]} 2026 · ${e.equipo}</h3><button class="ghost" onclick="closeModal()">Cerrar</button></div>
+    <div class="row"><span class="pill">${e.n_inv}</span><span class="pill">${e.servicio}</span><span class="pill">Frec: ${e.frecuencia_mp||"—"}</span></div>
+    <div class="form-grid">
+      <label>Responsable
+        <select id="mp-resp">
+          <option value="">—</option>
+          ${CATALOGOS.responsables.map(r2=>`<option ${r.responsable===r2?"selected":""}>${r2}</option>`).join("")}
+        </select>
+      </label>
+      <label>Fecha ejecución <input id="mp-fecha" type="date" value="${r.fecha_ejecucion||today()}"></label>
+      <label>Resultado
+        <select id="mp-res">
+          <option value="">—</option>
+          <option value="Si" ${r.r==="Si"?"selected":""}>Si — ejecutada</option>
+          <option value="Si-RA" ${r.r==="Si-RA"?"selected":""}>Si-RA — año anterior</option>
+          <option value="No" ${r.r==="No"?"selected":""}>No — no ejecutada</option>
+          ${CATALOGOS.causales.map(c=>`<option value="${c.c}" ${r.r===c.c?"selected":""}>${c.c} — ${c.t}</option>`).join("")}
+          <option value="FS" ${r.r==="FS"?"selected":""}>FS — fuera de servicio</option>
+          <option value="Baja" ${r.r==="Baja"?"selected":""}>Baja</option>
+          <option value="NU" ${r.r==="NU"?"selected":""}>NU — no ubicado</option>
+        </select>
+      </label>
+      <label>Observaciones (empresa externa) <textarea id="mp-obs" rows="2">${r.observaciones||""}</textarea></label>
+      <label>Recomendaciones <textarea id="mp-rec" rows="2">${r.recomendaciones||""}</textarea></label>
+    </div>
+    <h3>Documentos esperados</h3>
+    <div id="mp-docs">
+      ${CATALOGOS.doc_preventivo.map(d=>`<label style="display:block;margin:3px 0"><input type="checkbox" data-d="${d}" ${(r.docs||[]).includes(d)?"checked":""}> ${d}</label>`).join("")}
+    </div>
+    <div class="row" style="margin-top:14px;justify-content:flex-end">
+      <button class="ghost" onclick="closeModal()">Cancelar</button>
+      <button class="primary" onclick="guardarMP('${equipoId}',${mes})">Guardar y aplicar reglas</button>
+    </div>
+  `);
+};
+
+window.guardarMP = function(equipoId, mes){
+  const e = eqById(equipoId);
+  const r = state.mp[equipoId][mes];
+  r.responsable = $("#mp-resp").value;
+  r.fecha_ejecucion = $("#mp-fecha").value;
+  r.r = $("#mp-res").value;
+  r.observaciones = $("#mp-obs").value;
+  r.recomendaciones = $("#mp-rec").value;
+  r.docs = $$("#mp-docs input:checked").map(x=>x.dataset.d);
+
+  // Reglas de reprogramación
+  const causalesConFecha = ["C1","C5","C6","C7","C8"];
+  const causalesSinFecha = ["C2","C3","C4"];
+  if(causalesConFecha.includes(r.r)){
+    // mes destino dentro de 30 días → mes siguiente
+    const destino = (mes+1) % 12;
+    state.mp[equipoId][destino] = state.mp[equipoId][destino]||{p:"R",r:"",responsable:"",docs:[],observaciones:"",recomendaciones:"",fecha_ejecucion:""};
+    state.mp[equipoId][destino].p = "R";
+  }
+  if(r.r==="Baja"){
+    // limpia resto del año
+    for(let m=mes; m<12; m++){
+      if(m===mes) continue;
+      if(state.mp[equipoId][m]) { state.mp[equipoId][m].p=""; state.mp[equipoId][m].r="Baja"; }
+    }
+    registrarEvento(e, `Baja (vía MP ${MESES[mes]})`, "BAJA");
+  } else if(r.r==="Si" || r.r==="Si-RA"){
+    const pendientes = CATALOGOS.doc_preventivo.length - r.docs.length;
+    const nota = pendientes>0 ? ` (${pendientes} doc pendiente${pendientes>1?"s":""})` : "";
+    registrarEvento(e, `Mantenimiento preventivo · ${r.responsable||"sin responsable"}${nota}`, "OPERATIVO");
+  } else if(r.r==="FS"){
+    registrarEvento(e, `MP ${MESES[mes]}: fuera de servicio`, "NO_OPERATIVO");
+  }
+  save(); closeModal(); render();
+};
+
+$("#btn-gen-plantilla").addEventListener("click", ()=>{
+  const mes = parseInt($("#mp-mes").value);
+  const filas = state.equipos.filter(e=>{
+    if(e.estado==="BAJA") return false;
+    const r = state.mp[e.id]?.[mes];
+    if(!r || !(r.p)) return false;
+    // excluir si estado previo fue FS/Baja/NU (revisa mes anterior)
+    const prev = mes>0 ? state.mp[e.id]?.[mes-1] : null;
+    if(prev && ["FS","Baja","NU"].includes(prev.r)) return false;
+    return true;
+  });
+  const cols = ["N° Carpeta","N° Inventario","Equipo","Servicio","Unidad","Ubicación","Marca","Modelo","Serie","Año","Frecuencia MP","Programado en mes","Responsable"];
+  const rows = filas.map(e=>{
+    const r = state.mp[e.id][mes];
+    return [e.id_corr,e.n_inv,e.equipo,e.servicio,e.unidad||"",e.ubicacion||"",e.marca,e.modelo,e.n_serie,e.año||"",e.frecuencia_mp||"",r.p,r.responsable||""];
+  });
+  const csv = [cols.join(",")].concat(rows.map(r=>r.map(v=>`"${(""+v).replace(/"/g,'""')}"`).join(","))).join("\n");
+  const blob = new Blob([csv],{type:"text/csv;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `Plantilla_Asignacion_${MESES[mes]}_2026.csv`;
+  a.click();
+});
+
+$("#btn-cierre-mes").addEventListener("click", ()=>{
+  const mes = parseInt($("#mp-mes").value);
+  const filas = state.equipos.filter(e=>state.mp[e.id]?.[mes]?.r);
+  const porServicio = {};
+  filas.forEach(e=>{
+    porServicio[e.servicio] = porServicio[e.servicio]||[];
+    porServicio[e.servicio].push({eq:e, r: state.mp[e.id][mes]});
+  });
+  let html = `<h3>Cierre de mes · ${MESES[mes]} 2026</h3>`;
+  Object.entries(porServicio).forEach(([serv, arr])=>{
+    html += `<h3 style="margin-top:14px">${serv}</h3><table><thead><tr><th>Equipo</th><th>Resultado</th><th>Responsable</th><th>Pendientes</th><th>Observaciones / Recomendaciones</th></tr></thead><tbody>`;
+    arr.forEach(({eq,r})=>{
+      const pend = CATALOGOS.doc_preventivo.length - (r.docs||[]).length;
+      html += `<tr><td>${eq.n_inv} · ${eq.equipo}</td><td>${r.r||"—"}</td><td>${r.responsable||"—"}</td><td>${pend>0?pend+" docs":"OK"}</td><td>${(r.observaciones||"")+(r.recomendaciones?" / "+r.recomendaciones:"")}</td></tr>`;
+    });
+    html += `</tbody></table>`;
+  });
+  html += `<div class="row" style="margin-top:14px;justify-content:flex-end"><button class="ghost" onclick="closeModal()">Cerrar</button></div>`;
+  openModal(html);
+});
+
+/* =========================================================================
+   ALERTAS
+   ========================================================================= */
+function renderAlertas(){
+  const alertas = state.equipos.filter(esAlerta);
+  $("#alertas-list").innerHTML = alertas.length===0
+    ? `<div class="alert">Sin alertas activas.</div>`
+    : alertas.map(e=>`
+        <div class="alert">
+          <b>${e.n_inv} · ${e.equipo}</b> — ${badgeEstado(e.estado)} · ${e.sub_estado||"sin sub-estado"}<br>
+          ${daysSince(e.ultima_actualizacion)} días desde la última actualización (${e.ultima_actualizacion})
+          <div style="margin-top:6px"><button class="ghost" onclick="verEquipo('${e.id}')">Abrir equipo</button></div>
+        </div>`).join("");
+}
+
+/* =========================================================================
+   CATALOGOS
+   ========================================================================= */
+function renderCatalogos(){
+  $("#cat-cor").innerHTML = CATALOGOS.doc_correctivo.map(x=>`<li>${x}</li>`).join("");
+  $("#cat-prev").innerHTML = CATALOGOS.doc_preventivo.map(x=>`<li>${x}</li>`).join("");
+  $("#cat-pend").innerHTML = CATALOGOS.pendientes.map(x=>`<li>${x}</li>`).join("");
+  $("#cat-causales").innerHTML = CATALOGOS.causales.map(c=>`<li><b>${c.c}</b> — ${c.t} <span class="pill">${c.reprog}</span></li>`).join("");
+  $("#cat-resp").innerHTML = CATALOGOS.responsables.map(x=>`<li>${x}</li>`).join("");
+  $("#cat-sub").innerHTML = Object.entries(CATALOGOS.sub_estados).map(([k,arr])=>`<li><b>${fmtEstado(k)}</b><ul>${arr.map(s=>`<li>${s}</li>`).join("")}</ul></li>`).join("");
+}
+
+/* =========================================================================
+   DEMO / IMPORT / EXPORT / RESET
+   ========================================================================= */
+$("#btn-seed").addEventListener("click", ()=>{
+  if(state.equipos.length>0 && !confirm("Esto reemplazará el estado actual con datos de ejemplo. ¿Continuar?")) return;
+  seedDemo(); save(); render();
+});
+$("#btn-export").addEventListener("click", ()=>{
+  const blob = new Blob([JSON.stringify(state,null,2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `hhha_backup_${today()}.json`;
+  a.click();
+});
+$("#btn-import").addEventListener("click", ()=> $("#file-import").click());
+$("#file-import").addEventListener("change", e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try{ state = JSON.parse(ev.target.result); save(); render(); }
+    catch(err){ alert("JSON inválido"); }
+  };
+  reader.readAsText(f);
+});
+$("#btn-reset").addEventListener("click", ()=>{
+  if(!confirm("Borrar todos los datos locales?")) return;
+  localStorage.removeItem(STORE_KEY);
+  state = {equipos:[],correctivos:[],mp:{},year:2026};
+  render();
+});
+
+function seedDemo(){
+  state = {equipos:[],correctivos:[],mp:{},year:2026};
+  const demo = [
+    {equipo:"Monitor multiparámetro", servicio:"UCI Adulto", marca:"Philips", modelo:"IntelliVue MX450", frec:"Anual"},
+    {equipo:"Ventilador mecánico", servicio:"UCI Adulto", marca:"Dräger", modelo:"Evita V500", frec:"Semestral"},
+    {equipo:"Desfibrilador", servicio:"Urgencia", marca:"Zoll", modelo:"R Series", frec:"Anual"},
+    {equipo:"DEA", servicio:"Pasillo central", marca:"Philips", modelo:"HeartStart FRx", frec:"Anual"},
+    {equipo:"Máquina de anestesia", servicio:"Pabellón 2", marca:"GE", modelo:"Aisys CS2", frec:"Semestral"},
+    {equipo:"Bomba de infusión", servicio:"Pediatría", marca:"BBraun", modelo:"Infusomat Space", frec:"Anual"},
+    {equipo:"Máquina de diálisis", servicio:"Nefrología", marca:"Fresenius", modelo:"4008S", frec:"Semestral"}
+  ];
+  demo.forEach((d,i)=>{
+    const id = uid();
+    const eq = {
+      id, id_corr:i+1,
+      n_inv:"INV-"+(1000+i),
+      n_serie:"SN-"+Math.floor(Math.random()*900000+100000),
+      equipo:d.equipo, servicio:d.servicio, unidad:"—", ubicacion:"—",
+      marca:d.marca, modelo:d.modelo, año:2020+(i%5), frecuencia_mp:d.frec,
+      estado:"OPERATIVO", sub_estado:"",
+      ultima_actualizacion: today(),
+      hoja_de_vida:[{fecha:today(),descripcion:"Ingreso al inventario",folio:"",estado:"OPERATIVO"}]
+    };
+    state.equipos.push(eq);
+    state.mp[id] = {};
+    // programación anual: marca X según frecuencia
+    const meses = d.frec==="Anual"?[i%12]
+                 : d.frec==="Semestral"?[i%6, (i%6)+6]
+                 : d.frec==="Trimestral"?[0,3,6,9]
+                 : [0,1,2,3,4,5,6,7,8,9,10,11];
+    meses.forEach(m=> state.mp[id][m] = {p:"X",r:"",responsable:"",docs:[],observaciones:"",recomendaciones:"",fecha_ejecucion:""});
+  });
+
+  // Simular un correctivo abierto con 35 días de antigüedad
+  const eq = state.equipos[1];
+  const oldDate = new Date(Date.now()-35*86400000).toISOString().slice(0,10);
+  eq.estado = "SERVICIO_TECNICO"; eq.sub_estado="en reparación"; eq.ultima_actualizacion = oldDate;
+  eq.hoja_de_vida.push({fecha:oldDate,descripcion:"Hoja de envío N° ENV-0001",folio:"ENV-0001",estado:"SERVICIO_TECNICO"});
+  state.correctivos.push({
+    id: uid(), folio:"SIG-9001", equipo_id:eq.id, ruta:"D",
+    sub_estado:"en reparación", ingeniero:"Ing. Pérez",
+    fecha_inicio: oldDate, fecha_cierre:"",
+    descripcion:"Falla turbina interna", documentos:["Solicitud SIGEN (impresa con tarea cerrada)","Hoja de envío (con correlativo)"],
+    n_envio:"ENV-0001"
+  });
+}
+
+/* =========================================================================
+   RENDER MAESTRO
+   ========================================================================= */
+function render(){
+  renderDashboard();
+  renderInventario();
+  renderCorrectivos();
+  renderPreventivos();
+  renderAlertas();
+  renderCatalogos();
+}
+render();
+</script>
+</body>
+</html>
