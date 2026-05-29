@@ -98,6 +98,7 @@
   <button data-tab="dashboard" class="active">Dashboard</button>
   <button data-tab="inventario">Inventario</button>
   <button data-tab="correctivos">Correctivos</button>
+  <button data-tab="envios">Envíos</button>
   <button data-tab="preventivos">Preventivos</button>
   <button data-tab="alertas">Alertas</button>
   <button data-tab="catalogos">Catálogos</button>
@@ -159,6 +160,30 @@
         <thead><tr>
           <th>Folio</th><th>Equipo</th><th>Ruta</th><th>Sub-estado</th>
           <th>Ingeniero</th><th>Inicio</th><th>Cierre</th><th>Estado</th><th></th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ====== ENVIOS ====== -->
+  <section id="envios">
+    <h2>Libro de Envíos a Servicio Técnico Externo</h2>
+    <div class="toolbar">
+      <select id="env-filter">
+        <option value="">Todos</option>
+        <option value="ABIERTO">En curso (sin retorno)</option>
+        <option value="RETORNADO">Retornados</option>
+        <option value="CERRADO">Cerrados (operativo)</option>
+      </select>
+      <input class="filter" id="env-q" placeholder="Buscar N° envío / equipo / guía...">
+    </div>
+    <div class="scroll">
+      <table id="tbl-envios">
+        <thead><tr>
+          <th>N° Envío</th><th>Folio SIGEN</th><th>Equipo</th><th>Servicio</th>
+          <th>Fecha envío</th><th>Sub-estado</th><th>Fecha retorno</th>
+          <th>Guía retorno</th><th>Días en ST</th><th>Estado</th><th></th>
         </tr></thead>
         <tbody></tbody>
       </table>
@@ -663,11 +688,12 @@ window.hitoCorrectivo = function(id, hito){
   eq.sub_estado = c.sub_estado;
   if(hito==="envio"){
     const nEnvio = "ENV-"+(state.correctivos.filter(x=>x.ruta==="D").length+1).toString().padStart(4,"0");
-    c.n_envio = nEnvio; c.ruta = "D";
+    c.n_envio = nEnvio; c.ruta = "D"; c.fecha_envio = today();
     registrarEvento(eq, `Hoja de envío N° ${nEnvio}`, "SERVICIO_TECNICO", nEnvio);
     eq.sub_estado = "enviado";
   } else if(hito==="equipo_reparado"){
     const guia = prompt("N° de guía de despacho de retorno:")||"—";
+    c.guia_retorno = guia; c.fecha_retorno = today();
     registrarEvento(eq, `Equipo reparado · guía ${guia}`, "NO_OPERATIVO", guia);
     eq.sub_estado = "despachado de regreso";
   } else {
@@ -709,6 +735,51 @@ window.verCorrectivo = function(id){
     ${c.n_envio?`<div class="pill">Hoja envío: ${c.n_envio}</div>`:""}
   `);
 };
+
+/* =========================================================================
+   ENVIOS (Ruta D)
+   ========================================================================= */
+function renderEnvios(){
+  const f = $("#env-filter").value;
+  const q = $("#env-q").value.toLowerCase();
+  let envios = state.correctivos.filter(c=>c.n_envio);
+  if(f==="ABIERTO")  envios = envios.filter(c=>!c.fecha_retorno);
+  if(f==="RETORNADO") envios = envios.filter(c=>c.fecha_retorno && !c.fecha_cierre);
+  if(f==="CERRADO")  envios = envios.filter(c=>c.fecha_cierre);
+  if(q) envios = envios.filter(c=>{
+    const eq = eqById(c.equipo_id) || {};
+    return [c.n_envio,c.folio,c.guia_retorno,eq.n_inv,eq.equipo,eq.servicio].join(" ").toLowerCase().includes(q);
+  });
+  envios.sort((a,b)=> (b.fecha_envio||"").localeCompare(a.fecha_envio||""));
+  const tbody = $("#tbl-envios tbody");
+  tbody.innerHTML = envios.length===0
+    ? `<tr><td colspan="11" class="empty">Sin envíos registrados. Genera uno desde Correctivos → Gestionar → "Generar Hoja de Envío".</td></tr>`
+    : envios.map(c=>{
+        const eq = eqById(c.equipo_id) || {};
+        const fechaIni = c.fecha_envio || c.fecha_inicio;
+        const fin = c.fecha_retorno || today();
+        const dias = daysSince(fechaIni) - (c.fecha_retorno? daysSince(fin):0);
+        let estado, badge;
+        if(c.fecha_cierre){ estado="Cerrado · Operativo"; badge="b-ok"; }
+        else if(c.fecha_retorno){ estado="Retornado"; badge="b-info"; }
+        else { estado="En servicio técnico"; badge="b-st"; }
+        return `<tr>
+          <td><b>${c.n_envio}</b></td>
+          <td>${c.folio}</td>
+          <td>${eq.n_inv||"—"} · ${eq.equipo||"—"}</td>
+          <td>${eq.servicio||"—"}</td>
+          <td>${fechaIni||"—"}</td>
+          <td><span class="pill">${c.sub_estado||"—"}</span></td>
+          <td>${c.fecha_retorno||"—"}</td>
+          <td>${c.guia_retorno||"—"}</td>
+          <td>${dias>=0?dias+"d":"—"}</td>
+          <td><span class="badge ${badge}">${estado}</span></td>
+          <td><button class="ghost" onclick="gestionarCorrectivo('${c.id}')">Gestionar</button></td>
+        </tr>`;
+      }).join("");
+}
+$("#env-filter").addEventListener("change", renderEnvios);
+$("#env-q").addEventListener("input", renderEnvios);
 
 /* =========================================================================
    PREVENTIVOS
@@ -972,7 +1043,7 @@ function seedDemo(){
     sub_estado:"en reparación", ingeniero:"Ing. Pérez",
     fecha_inicio: oldDate, fecha_cierre:"",
     descripcion:"Falla turbina interna", documentos:["Solicitud SIGEN (impresa con tarea cerrada)","Hoja de envío (con correlativo)"],
-    n_envio:"ENV-0001"
+    n_envio:"ENV-0001", fecha_envio: oldDate
   });
 }
 
@@ -983,6 +1054,7 @@ function render(){
   renderDashboard();
   renderInventario();
   renderCorrectivos();
+  renderEnvios();
   renderPreventivos();
   renderAlertas();
   renderCatalogos();
